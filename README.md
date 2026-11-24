@@ -23,7 +23,13 @@
 
 ## 环境与运行
 
-Python 3.11，依赖 numpy。在 `platform` 目录下：
+Python 3.11。在项目根目录安装依赖：
+
+```text
+py -3 -m pip install -r requirements.txt
+```
+
+然后进入 `platform` 目录：
 
 ```text
 py -3 -m unittest test_platform
@@ -41,6 +47,7 @@ py -3 -m slam_platform --out ..\data\loop_seed0_ideal --seed 0 --no-noise
 ```text
 SLAM_Project/
   README.md
+  requirements.txt 依赖，目前只有 numpy
   docs/            计划与接口文档
   platform/        仿真、轨迹读写、ATE/RPE
   data/            生成出来的序列（运行上面的命令后出现）
