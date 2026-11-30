@@ -56,7 +56,6 @@ py -3 scripts/regenerate_shared_data.py
 | [docs/03_SLAM大作业_任务书.md](docs/03_SLAM大作业_任务书.md) | 每人主线 / 扩展 / 实验谁主导 |
 | [docs/07_公开数据集选型与计划调整.md](docs/07_公开数据集选型与计划调整.md) | 仿真 + KITTI `00` |
 | [docs/02_SLAM大作业_接口与验收契约.md](docs/02_SLAM大作业_接口与验收契约.md) | 估计器侧协议草案 |
-| [docs/06_SLAM大作业_出彩点清单.md](docs/06_SLAM大作业_出彩点清单.md) | 报告可展开的对照与亮点 |
 | [data/README.md](data/README.md) | 共用数据目录说明 |
 
 ## 目录

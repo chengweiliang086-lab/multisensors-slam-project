@@ -4,6 +4,9 @@ __pycache__/
 .venv/
 venv/
 
+# 出彩点清单仅本地保留，不上传
+docs/06_SLAM大作业_出彩点清单.md
+
 # KITTI 原始包体积大，且不宜二次分发；只跟踪说明与生成后的共用真值
 data/kitti_00/**
 !data/kitti_00/README.md
