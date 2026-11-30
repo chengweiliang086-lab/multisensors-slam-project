@@ -1,82 +1,102 @@
-# SLAM 大作业
+# Multisensor SLAM Project
 
-三人共用一套仿真和评估，各自按一种传感器写估计器。平台在 `platform/`，文档在 `docs/`。估计器放在本目录下各自的文件夹里，不要改 `platform/slam_platform/` 的接口。
+三人共用一套仿真与评估，各自按一种传感器写估计器：激光 / 视觉 / 视觉惯性。
 
-## 文档先看哪份
+- 共享层：`platform/slam_platform/`（仿真、TUM、ATE/RPE）
+- 估计器：`track_lidar/` · `track_visual/` · `track_vio/`（自行建立，勿改平台接口）
+- 主数据：仓库已内置 `data/loop_seed0`，克隆即可跑
 
-写代码的人先看 [docs/接口文档.md](docs/接口文档.md) 第 0 节，里面有导入方式、共享数据目录和三条线各自读哪些传感器。
+<p align="center">
+  <img src="data/demo_gui_window.webp" alt="GUI 预览" width="720">
+</p>
 
-排期和分工以这三份为准：
+## 分工
 
-- [docs/05_SLAM大作业_四周压缩版执行计划.md](docs/05_SLAM大作业_四周压缩版执行计划.md)
-- [docs/04_SLAM大作业_四周进度表.md](docs/04_SLAM大作业_四周进度表.md)
-- [docs/07_公开数据集选型与计划调整.md](docs/07_公开数据集选型与计划调整.md)（仿真为主；三人共选公开对照 KITTI `00`）
+| 角色 | 目录 | 传感器 | 主线 | 扩展 |
+|---|---|---|---|---|
+| A | `track_lidar/` | 轮速 + 2D 激光 | EKF-SLAM | JCBB + 回环 |
+| B | `track_visual/` | 单目相机 | 前端 + 局部 BA | BA + 位姿图回环 |
+| C | `track_vio/` | IMU + 相机 | 预积分 + 紧耦合 | 纯视觉 vs VIO 对照 |
 
-其余计划文档：
+细则：[docs/00](docs/00_SLAM大作业_总体方案与分工.md) · [docs/03 任务书](docs/03_SLAM大作业_任务书.md)
 
-| 文件 | 内容 |
-|---|---|
-| [00_SLAM大作业_总体方案与分工.md](docs/00_SLAM大作业_总体方案与分工.md) | 共享平台与三条传感器线 |
-| [01_SLAM大作业_进度表.md](docs/01_SLAM大作业_进度表.md) | 六周加长路径；当前不按这份执行 |
-| [02_SLAM大作业_接口与验收契约.md](docs/02_SLAM大作业_接口与验收契约.md) | 估计器侧草案（滤波/BA/关联）。平台以 `接口文档.md` 为准；角度约定为 `±π → +π` |
-| [03_SLAM大作业_任务书.md](docs/03_SLAM大作业_任务书.md) | 每人的任务 |
-| [06_SLAM大作业_出彩点清单.md](docs/06_SLAM大作业_出彩点清单.md) | 报告里可以展开的点 |
-| [07_公开数据集选型与计划调整.md](docs/07_公开数据集选型与计划调整.md) | 三人共选数据集：仿真 + KITTI `00` |
+## 快速开始
 
-## 环境与运行
-
-Python 3.11。在项目根目录安装依赖：
+需要 **Python 3.11**。在仓库根目录：
 
 ```text
 py -3 -m pip install -r requirements.txt
-```
-
-克隆后直接使用已内置的 `data/loop_seed0`（主数据）和 `data/loop_seed0_ideal`（无噪声对照）。说明见 [data/README.md](data/README.md)。
-
-进入 `platform` 做自检：
-
-```text
+cd platform
 py -3 -m unittest test_platform
 ```
 
-只有平台规格变更时才重新生成共用数据：
+测试通过后，看路标与真值轨迹：
+
+```text
+cd ..
+py -3 app_gui.py
+py -3 app_gui.py --data data/loop_seed0
+```
+
+写估计器时，先读 [docs/接口文档.md](docs/接口文档.md) 第 0 节（导入路径、读哪些 `sensor_id`、如何写 TUM / 评估）。骨架示例也在那里。
+
+无噪声对照（运动学核对）：`data/loop_seed0_ideal`。  
+只有平台规格变更时才重生成共用数据：
 
 ```text
 py -3 scripts/regenerate_shared_data.py
 ```
 
-看路标、真值轨迹和当前观测（在项目根目录）：
+## 文档
 
-```text
-py -3 app_gui.py
-py -3 app_gui.py --data data/loop_seed0
-py -3 app_gui.py --selftest
-```
-
-界面里可以改种子、开关噪声、播放时间轴。若序列目录里有 `est.tum`，会叠画估计轨迹。
+| 文件 | 内容 |
+|---|---|
+| [docs/接口文档.md](docs/接口文档.md) | **用法**：导入、读数据、写 TUM、评估 |
+| [docs/00_SLAM大作业_总体方案与分工.md](docs/00_SLAM大作业_总体方案与分工.md) | 架构、三人职责、统一约定 |
+| [docs/03_SLAM大作业_任务书.md](docs/03_SLAM大作业_任务书.md) | 每人主线 / 扩展 / 实验谁主导 |
+| [docs/07_公开数据集选型与计划调整.md](docs/07_公开数据集选型与计划调整.md) | 仿真 + KITTI `00` |
+| [docs/02_SLAM大作业_接口与验收契约.md](docs/02_SLAM大作业_接口与验收契约.md) | 估计器侧协议草案 |
+| [docs/06_SLAM大作业_出彩点清单.md](docs/06_SLAM大作业_出彩点清单.md) | 报告可展开的对照与亮点 |
+| [data/README.md](data/README.md) | 共用数据目录说明 |
 
 ## 目录
 
 ```text
 SLAM_Project/
   README.md
-  requirements.txt 依赖：numpy、matplotlib
-  app_gui.py       简单可视化（Tkinter + matplotlib）
-  docs/            计划与接口文档
-  platform/        仿真、轨迹读写、ATE/RPE
-  data/            已内置仿真；KITTI 说明在 data/kitti_00/README.md
-  scripts/         重新生成共用仿真的脚本
-  track_lidar/     激光估计器，自行建立
-  track_visual/    视觉估计器，自行建立
-  track_vio/       视觉惯性估计器，自行建立
+  requirements.txt     numpy、matplotlib
+  app_gui.py           Tkinter + matplotlib 可视化
+  LICENSE
+  docs/                分工与用法
+  platform/            仿真、轨迹读写、ATE/RPE、单测
+  data/
+    loop_seed0/        主仿真（有噪声）
+    loop_seed0_ideal/  无噪声对照
+    kitti_00/          公开对照说明（原始包本机下载）
+  scripts/             重生成仿真 / KITTI 真值转 TUM
+  track_lidar/         A（自行建立）
+  track_visual/        B（自行建立）
+  track_vio/           C（自行建立）
 ```
 
-## 数据集（三人共选）
+## 数据集
 
-| 用途 | 数据 | 是否进 Git |
+| 用途 | 路径 | Git |
 |---|---|---|
-| 主数据 / 总表 | `data/loop_seed0` | 是（约数 MB） |
-| 无噪声对照 | `data/loop_seed0_ideal` | 是 |
-| 公开对照（可选） | `data/kitti_00` 原始包 | 否；只跟踪 README，本机下载 |
+| 主数据 / 三人总表 | `data/loop_seed0` | 已纳入 |
+| 无噪声对照 | `data/loop_seed0_ideal` | 已纳入 |
+| 公开对照（可选） | `data/kitti_00` 原始包 | **不**纳入；本机下载 |
 
-D12 主线闭环后再做 KITTI。细则见 [docs/07](docs/07_公开数据集选型与计划调整.md) 与 [data/kitti_00/README.md](data/kitti_00/README.md)。
+三人比误差时读同一份 `loop_seed0`，不要各自再生成一份。  
+KITTI 只做定性；仿真主线能出 ATE 后再考虑。下载与目录约定见 [docs/07](docs/07_公开数据集选型与计划调整.md) 与 [data/kitti_00/README.md](data/kitti_00/README.md)。
+
+## 约定（摘要）
+
+- 角度：`wrap_angle` → `(-π, π]`，`±π` 一律写成 `+π`
+- 轨迹：TUM 八列；平面 `tz=0`，`qw ≥ 0`
+- 评估：`slam_platform.evaluate`（仿真世界系，不做轨迹对齐）
+- 实验记录：各线 `track_*/experiments.csv`（`append_experiment`）
+
+## License
+
+[MIT](LICENSE)

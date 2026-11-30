@@ -1,21 +1,21 @@
-# SLAM 大作业 · 接口与验收契约（冻结版草案 v0.9）
+# SLAM 大作业 · 接口与验收契约（估计器侧草案）
 
-> 配套：[00_SLAM大作业_总体方案与分工.md](00_SLAM大作业_总体方案与分工.md)、[01_SLAM大作业_进度表.md](01_SLAM大作业_进度表.md)、[05_SLAM大作业_四周压缩版执行计划.md](05_SLAM大作业_四周压缩版执行计划.md)
-> **4 周压缩版下的时间压力**：本契约必须在 **D3（第 3 天结束）前冻结**，验收项优先做 **T1–T5、T8、T9、T10**（T6 信息形式稀疏化、T7 之外的次要项在压缩版中可降为"扩展项自测"）。压缩版下 §7.2 的独立交叉复核只保 **EKF 单步 + ATE/RPE 两项**。
-> **状态：待 W1 周五评审冻结。** 冻结后本文件的第 1–5 节只能「加字段」，不能改语义；任何语义变更必须：① 全组同意 ② 在本文件末尾变更记录表登记 ③ 更新受影响代码。
-> 起草：A　评审：B、C　评审日期：____
+> **平台用法与冻结语义以 [接口文档.md](接口文档.md) 为准。** 本文件只补充估计器侧协议（滤波/BA/观测模型/关联），不是仿真平台的合同。  
+> 分工见 [00](00_SLAM大作业_总体方案与分工.md)、[03](03_SLAM大作业_任务书.md)。  
+> 建议优先做验收项 **T1–T5、T8、T9、T10**；T6 可作扩展自测；交叉复核至少保 EKF 单步与 ATE/RPE。  
+> 语义变更须全组同意，并在文末变更记录表登记。
 
 ---
 
 ## 0. 契约的三个原则
 
-1. **单一真相源**：坐标/状态序/时间语义只有一种定义，写在 `slam/core/conventions.py`；任何模块不得自己再定义一遍。
-2. **接口窄、实现自由**：不同人可以用完全不同算法实现同一个接口（例如 A 用 JCBB、C 用滑窗搜索），只要满足行为契约（§6），就能互换、就能横向对比。
-3. **每个接口都有对应测试**：§7 列出每个接口的最小验收项。没有测试的接口不算冻结。
+1. **单一真相源**：坐标、角度 wrap、TUM、评估口径以 `platform/slam_platform/` 与 [接口文档.md](接口文档.md) 为准；估计器不得另写一套。
+2. **接口窄、实现自由**：不同人可以用完全不同算法实现同一个接口（例如 A 用 JCBB、C 用滑窗搜索），只要满足行为契约，就能横向对比。
+3. **每个接口都有对应测试**：§7 列出最小验收项。没有测试的接口不算冻结。
 
 ---
 
-## 1. 基础数据类型（`slam/core/types.py`）
+## 1. 基础数据类型（估计器侧可自建 `types.py`；角度与位姿约定跟平台）
 
 ### 1.1 位姿
 
@@ -31,7 +31,7 @@ Tmat = np.ndarray       # shape (4,4)，T_wb 语义（把 body 系下的点变�
 **行为契约**
 - 所有构造函数（`pose_from_T`、`T_from_pose`、`compose`、`inverse`、`relative`）在返回前保证归一化与 `qw >= 0`。
 - `compose(T_ab, T_bc) -> T_ac`；`inverse(T_ab) -> T_ba`；禁止任何模块手写 `-R.T @ t`。
-- 角度函数：`wrap_scalar(a)`、`wrap_array(a, mask)`，返回 `(-pi, pi]` 内的值；`pi` 映射为 `-pi` 或 `pi` 二者其一，**由契约固定为 `pi → -pi`**（避免边界二义）。
+- 角度统一调用平台的 `wrap_angle`：折到 `(-pi, pi]`，**`±pi` 一律写成 `+pi`**（与 `platform/slam_platform/conventions.py`、[接口文档.md](接口文档.md) §1 一致；禁止另写 `pi → -pi`）。
 
 ### 1.2 地标（统一"带类型标签的地标"）
 
@@ -75,7 +75,7 @@ class Observation:      # 观测模型的输入：已经"关联"或"待关联"�
 
 ---
 
-## 2. 状态与协方差布局（`slam/core/conventions.py`）
+## 2. 状态与协方差布局（各 track 内约定；2D 滤波与平台位姿 `[px,py,theta]` 对齐）
 
 ```python
 # ---- 2D 滤波路线 ----
@@ -107,7 +107,7 @@ def ba_block_bounds(n_kf, n_pt, dim_pose): -> dict   # {'pose': (0, n_kf*dim_pos
 
 ---
 
-## 3. 估计器接口（`slam/core/estimator.py`）
+## 3. 估计器接口（建议放在各自 `track_*/`；不必强制共享一个包）
 
 ### 3.1 滤波型（A 线主用，B/C 可复用）
 
@@ -168,7 +168,7 @@ class SolveReport:
 
 ---
 
-## 4. 观测模型接口（`slam/core/obs_model.py`）
+## 4. 观测模型接口（各 track 自建；仿真观测布局见 [接口文档.md](接口文档.md) §4）
 
 **这是全组唯一允许"每人一份实现"的接口**——每个观测模型必须实现下列四个纯函数，并注册到统一注册表。
 
@@ -212,7 +212,7 @@ OBS_REGISTRY: Dict[str, ObsModel] = {}     # 由各 track 在 import 时注册
 
 ---
 
-## 5. 数据关联接口（`slam/core/association.py`）
+## 5. 数据关联接口（A 线主责；可放在 `track_lidar/`）
 
 ```python
 class Associator(Protocol):
@@ -236,7 +236,7 @@ class AssociationResult:
 
 ---
 
-## 6. 时间与事件语义（`slam/core/event_buffer.py`）
+## 6. 时间与事件语义（C 贡献 `event_buffer`；仿真事件顺序已由平台固定）
 
 ```python
 class EventBuffer:
@@ -290,30 +290,32 @@ def make_rng(seed: int, stream: str) -> np.random.Generator:
 | 局部 BA | 用 `scipy.optimize.least_squares` 对比同一问题的解 | C |
 | ATE/RPE | 与 `evo` 的输出对比（同两条轨迹） | A + B |
 
-### 7.3 端到端验收（进 `log/experiments.csv` 的门槛）
+### 7.3 端到端验收（进各自 `track_*/experiments.csv` 的门槛）
 
 一条实验结果只有在**同时**满足下列条件时才算数：
 
 - [ ] 代码可从干净环境按 `README.md` 跑起来（无手工改路径）；
-- [ ] 命令、配置、种子三要素都记录在 `experiments.csv`；
+- [ ] 命令、配置、种子三要素都记录在该线的 `experiments.csv`（列定义见 [接口文档.md](接口文档.md) §5 / `append_experiment`）；
 - [ ] 有对应的图（轨迹图 + 误差曲线至少各一张）落到 `report/figures/`；
-- [ ] ATE/RPE 由 `slam/core/evaluate.py` 计算，**不是手抄**；
+- [ ] ATE/RPE 由 `slam_platform.evaluate` 计算，**不是手抄**；
 - [ ] 若与公开基线对比，差异来源写明（不要只写"接近"）。
+
+合并三人总表时，可把各线 csv 汇总到 `log/experiments.csv`（只追加、不改历史行）。
 
 ---
 
 ## 8. 文件与目录所有权（避免互相覆盖）
 
 ```
-slam/core/            A 主导（B 贡献 lsq.py，C 贡献 event_buffer.py 与 imu_preint 的协方差部分）
-slam/track_a_lidar/   仅 A
-slam/track_b_visual/  仅 B
-slam/track_c_vio/     仅 C
-slam/data/            A 起草格式；各 track 可加自己的加载器，但不得改公共接口
-tools/verify/         谁写谁的脚本，文件名带前缀（check_a_*.py / check_b_*.py / check_c_*.py）
-experiments/          A 维护总脚本；各自可加 run_<track>_*.py
-report/               各自章节文件分开写：ch5_a_lidar.md / ch6_b_visual.md / ch7_c_vio.md，统稿人合并
-log/                  只追加，不修改历史条目
+platform/slam_platform/   全组共用；禁止改 load_sequence / evaluate 语义
+track_lidar/              仅 A（含本线 experiments.csv、est.tum）
+track_visual/             仅 B
+track_vio/                仅 C
+data/                     共用仿真与（可选）kitti_00；不要把原始大包塞进 platform/
+tools/verify/             谁写谁的脚本，文件名带前缀（check_a_*.py / check_b_*.py / check_c_*.py）
+experiments/              可选：批量总脚本；各自也可在 track 内写 run_*.py
+report/                   各自章节：ch5_a_lidar.md / ch6_b_visual.md / ch7_c_vio.md，统稿人合并
+log/                      例会记录；可选汇总版 experiments.csv（只追加）
 ```
 
 **冲突规则**：任何跨目录修改（改别人目录里的文件）必须：先看 git 状态（若启用）或 `log/` 记录 → 在组内说一声 → 只做最小改动并在变更记录登记。
@@ -324,7 +326,7 @@ log/                  只追加，不修改历史条目
 
 | 日期 | 变更项 | 从 → 到 | 提出人 | 影响范围 | 全组确认 |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-11-30 | 文档对齐落地平台 | `slam/core` 树 → `platform` + `track_*`；`pi→-pi` → `±pi→+pi`；评估入口改为 `slam_platform.evaluate`；本文件降为估计器侧草案 | 文档修订 | 全文路径与 §1 角度约定 | 待确认 |
 
 ---
 
@@ -332,7 +334,7 @@ log/                  只追加，不修改历史条目
 
 | 角色 | 姓名 | 确认内容 | 日期 |
 |---|---|---|---|
-| A | | 内核接口与验收清单可实现 | |
+| A | | 平台接口 + 估计器侧验收清单可实现 | |
 | B | | 视觉/BA 侧接口满足需求 | |
 | C | | VIO/预积分侧接口满足需求 | |
 

@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 
-# KITTI 原始包体积大，且不宜二次分发；只跟踪说明文件
+# KITTI 原始包体积大，且不宜二次分发；只跟踪说明与生成后的共用真值
 data/kitti_00/**
 !data/kitti_00/README.md
+!data/kitti_00/gt.tum
