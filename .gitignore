@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# KITTI 原始包体积大，且不宜二次分发；只跟踪说明文件
+data/kitti_00/**
+!data/kitti_00/README.md
