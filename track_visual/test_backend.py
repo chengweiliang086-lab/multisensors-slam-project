@@ -47,7 +47,7 @@ class BackendTest(unittest.TestCase):
 
     def test_ba_on_shared_noisy_sequence(self):
         path = PROJECT / "data" / "loop_seed0"
-        result = run_slam(path)
+        result = run_slam(path, use_loop=False)
         seq = load_sequence(path)
         metrics = evaluate_poses(result.times, result.poses, seq.gt_times, seq.gt_poses)
         self.assertLess(metrics.ate, 3.5)
