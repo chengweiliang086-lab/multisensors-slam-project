@@ -6,7 +6,7 @@ import argparse
 
 import numpy as np
 
-from .camera_data import PROJECT, load_camera_frames, load_sequence
+from .camera_data import PROJECT, camera_frames_from_sequence, load_sequence
 from .feature_tracker import FeatureTracker
 from .planar_geometry import compose, estimate_relative, initialize_point, metric_observations, relative, rotation
 from slam_platform import wrap_angle, write_tum
@@ -103,9 +103,9 @@ def estimate_odometry(camera, frames, initial_pose, t0=0.0):
 
 
 def run_odometry(directory):
-    camera, frames = load_camera_frames(directory)
-    initial = load_sequence(directory)
-    return camera, estimate_odometry(camera, frames, initial.gt_poses[0].copy(), initial.meta["t0"])
+    sequence = load_sequence(directory)
+    camera, frames = camera_frames_from_sequence(sequence)
+    return camera, estimate_odometry(camera, frames, sequence.gt_poses[0].copy(), sequence.meta["t0"])
 
 
 def main():

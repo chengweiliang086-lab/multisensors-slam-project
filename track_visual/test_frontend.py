@@ -64,6 +64,9 @@ class CameraGeometryTest(unittest.TestCase):
         assert_allclose(camera.camera_to_world(pose, [1, -1, 5]), point_w)
         projection = [camera.cx + 62, camera.cy - 44, 5]
         assert_allclose(camera.project(pose, point_w), projection)
+        assert_allclose(camera.pixel_to_camera_ray(projection[:2]), [0.2, -0.2, 1.0])
+        self.assertAlmostEqual(np.linalg.norm(camera.pixel_to_camera_ray(projection[:2], unit=True)), 1.)
+        assert_allclose(camera.pixel_covariance(), np.eye(2) * camera.sigma_px**2)
         assert_allclose(camera.backproject_plane(pose, projection[:2]), point_w)
         assert_allclose(camera.residual(pose, point_w, np.array(projection[:2]) + [2, -3]), [2, -3])
 

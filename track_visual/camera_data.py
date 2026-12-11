@@ -49,7 +49,11 @@ def group_camera_frames(events, *, t0, rate_hz, end_time, time_tol=1e-9):
 
 def load_camera_frames(directory):
     """返回相机标定与帧列表。用事件流终点恢复空帧。"""
-    sequence = load_sequence(directory)
+    return camera_frames_from_sequence(load_sequence(directory))
+
+
+def camera_frames_from_sequence(sequence):
+    """复用调用者已读取的序列，仅取事件流与标定。"""
     meta = sequence.meta
     camera = CameraModel.from_meta(meta)
     if "cam_px" not in meta["sensors"]:

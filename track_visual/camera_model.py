@@ -81,12 +81,21 @@ class CameraModel:
             return None
         return np.r_[pixel, point_c[2]]
 
+    def pixel_to_camera_ray(self, pixel, *, unit=False):
+        """返回相机系射线。VIO 可请求单位向量，再用自己的 SE(3) 位姿。"""
+        u, v = pixel
+        ray = np.array([(u - self.cx) / self.fx, (v - self.cy) / self.fy, 1.0])
+        return ray / np.linalg.norm(ray) if unit else ray
+
+    def pixel_covariance(self):
+        """返回由标定给出的名义像素测量协方差。"""
+        return np.eye(2) * self.sigma_px**2
+
     def backproject_ray(self, pose, pixel):
         """返回世界系中的相机光心和射线方向，射线参数等于相机系深度。"""
-        u, v = pixel
-        ray_c = np.array([(u - self.cx) / self.fx, (v - self.cy) / self.fy, 1.0])
-        R_wb, _ = self._body_pose(pose)
-        return self.body_to_world(pose, self.t_bc), R_wb @ self.R_bc @ ray_c
+        R_wb, t_wb = self._body_pose(pose)
+        ray_c = self.pixel_to_camera_ray(pixel)
+        return R_wb @ self.t_bc + t_wb, R_wb @ self.R_bc @ ray_c
 
     def backproject_plane(self, pose, pixel):
         """返回射线与已知高度平面的世界系三维交点。"""
