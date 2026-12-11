@@ -10,7 +10,7 @@ from .camera_model import CameraModel
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "platform"))
-from slam_platform import load_sequence
+from slam_platform import load_sequence, wrap_angle
 
 
 @dataclass(frozen=True, eq=False)
